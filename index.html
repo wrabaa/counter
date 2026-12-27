@@ -70,9 +70,22 @@
   main{flex:0 0 auto;width:100%;margin-top:auto}
   #history{height:auto;max-height:128px;min-height:32px}
   @media (max-height:700px){ #history{max-height:66px} }
+  html{background:#050b0a}
+  body{background:transparent}
+  #bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none}
+  /* picture lifted so the sign and lamp stay above the card */
+  #bg img,#bg video{position:absolute;top:-9%;left:0;width:100%;height:100%;object-fit:cover}
+  #bg video{opacity:0;transition:opacity .6s}
+  #bg video.on{opacity:1}
+  #calc{background:rgba(14,26,23,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .box{background:rgba(42,59,55,.45)}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true">
+  <img src="bg.jpg" alt="">
+  <video id="clip" src="bg.mp4" muted loop autoplay playsinline preload="auto"></video>
+</div>
 <div id="stage"></div>
 <main id="calc">
   <h1>Electricity Counter Itani</h1>
@@ -198,6 +211,13 @@ el('save').addEventListener('click', () => {
 });
 draw();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// the still picture stays until the video is really moving
+const clip = el('clip');
+clip.muted = true;
+clip.addEventListener('playing', () => clip.classList.add('on'));
+const go = () => { const p = clip.play(); if (p) p.catch(() => {}); };
+go();
+document.addEventListener('touchstart', () => { if (clip.paused) go(); }, {passive: true});
 </script>
 </body>
 </html>

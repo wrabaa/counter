@@ -1,12 +1,12 @@
-const CACHE = 'counter-v1';
-const FILES = ['./', 'icon.png'];
+const CACHE = 'counter-v2';
+const FILES = ['./', 'icon.png', 'bg.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // Open from the phone first, then fetch a newer copy for next time.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  if (e.request.method !== 'GET' || e.request.url.endsWith('.mp4') || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(caches.open(CACHE).then(cache =>
     cache.match(e.request, {ignoreSearch: true}).then(saved => {
       const fresh = fetch(e.request, {cache: 'no-cache'}).then(res => {
