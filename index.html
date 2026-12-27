@@ -64,6 +64,12 @@
   body{padding-left:24px;padding-right:24px}
   main{padding-left:14px;padding-right:14px}
   #history,#yearbar+#history+.sum{margin-left:12px;margin-right:12px}
+  /* fit the real screen: no height maths in script */
+  body{position:fixed;top:0;right:0;bottom:0;left:0;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+  #stage{flex:0 1 22%;height:auto;min-height:0}
+  main{flex:0 0 auto;width:100%}
+  #history{height:auto;max-height:128px;min-height:32px}
+  @media (max-height:700px){ #history{max-height:66px} }
 </style>
 </head>
 <body>
@@ -191,16 +197,6 @@ el('save').addEventListener('click', () => {
   draw();
 });
 draw();
-function place(){
-  const stage = Math.round(Math.max(110, window.innerHeight * 0.2));
-  el('stage').style.height = stage + 'px';
-  el('history').style.height = '0px';
-  const rest = el('calc').offsetHeight;
-  const top = parseFloat(getComputedStyle(document.body).paddingTop) + parseFloat(getComputedStyle(document.body).paddingBottom);
-  el('history').style.height = Math.max(66, window.innerHeight - stage - rest - top) + 'px';
-}
-place();
-window.addEventListener('orientationchange', () => setTimeout(place, 300));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
