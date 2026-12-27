@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Counter">
+<title>Electricity Counter</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#050b0a;color:#e6f2ec;font-family:-apple-system,system-ui,sans-serif;display:flex;justify-content:center;align-items:flex-start;padding:24px 14px}
+  main{width:100%;max-width:400px;background:linear-gradient(160deg,#1f302c,#0b1513);border-radius:26px;padding:16px;box-shadow:inset 0 1px 1px #ffffff40}
+  h1{font-size:18px;font-weight:400;text-align:center;margin:2px 0 16px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  label{display:block;text-align:center;font-size:13px;color:#8fa59d}
+  input{width:100%;margin-top:6px;background:#030706;border:0;border-radius:18px;color:#e6f2ec;font-size:22px;text-align:center;padding:13px 6px;font-family:inherit}
+  input:focus{outline:2px solid #6fa892}
+  .box{background:linear-gradient(#2a3b37,#16231f);border-radius:20px;text-align:center;padding:14px;box-shadow:inset 0 1px 1px #ffffff55}
+  .box small{display:block;color:#8fa59d;font-size:13px}
+  .box b{display:block;font-weight:300;font-size:28px;margin-top:4px}
+  #total{font-size:46px}
+  #note{min-height:20px;text-align:center;color:#ffb4a0;font-size:14px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Electricity Counter</h1>
+  <div class="row">
+    <label>Start number<input id="start" inputmode="decimal" placeholder="0"></label>
+    <label>End number<input id="end" inputmode="decimal" placeholder="0"></label>
+  </div>
+  <div class="row">
+    <label>Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
+    <label>Fixed fee, $<input id="fee" inputmode="decimal" value="0"></label>
+  </div>
+  <div class="box" style="margin-bottom:10px"><small>You used</small><b id="used">–</b></div>
+  <div class="box"><small>Pay this month</small><b id="total">–</b></div>
+  <p id="note"></p>
+</main>
+<script>
+const ids = ['start','end','price','fee'];
+const el = id => document.getElementById(id);
+const num = id => {
+  const v = el(id).value.trim()
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[,٫]/g, '.');
+  return v === '' ? NaN : Number(v);
+};
+function calc(){
+  ids.forEach(id => { try { localStorage.setItem('counter_' + id, el(id).value); } catch(e){} });
+  const s = num('start'), e = num('end'), p = num('price'), f = el('fee').value.trim() === '' ? 0 : num('fee');
+  el('used').textContent = el('total').textContent = '–';
+  el('note').textContent = '';
+  if ([s,e,p,f].some(x => !isFinite(x))) return;
+  if (e < s) { el('note').textContent = 'End number must be bigger than start number.'; return; }
+  const used = e - s;
+  el('used').textContent = +used.toFixed(2) + ' kWh';
+  el('total').textContent = '$' + (used * p + f).toFixed(2);
+}
+ids.forEach(id => {
+  try { const v = localStorage.getItem('counter_' + id); if (v !== null) el(id).value = v; } catch(e){}
+  el(id).addEventListener('input', calc);
+});
+calc();
+</script>
+</body>
+</html>
