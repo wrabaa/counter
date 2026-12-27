@@ -95,11 +95,12 @@
 <main id="calc">
   <h1>Electricity Counter Itani</h1>
   <div class="row">
-    <label>Start number<input id="start" inputmode="decimal" placeholder="0"></label>
+    <label style="order:2">Start number<input id="start" inputmode="decimal" placeholder="0"></label>
     <label>End number<input id="end" inputmode="decimal" placeholder="0"></label>
   </div>
-  <div class="row" style="grid-template-columns:1fr">
-    <label class="inline">Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
+  <div class="row">
+    <label style="order:2">Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
+    <label>Monthly subscription, $<input id="fee" inputmode="decimal" value="0"></label>
   </div>
   <div class="row">
     <button id="go" type="button">Calculate</button>
@@ -119,7 +120,7 @@
   <div class="sum"><span id="sumlabel"></span><span id="sum"></span></div>
 </main>
 <script>
-const ids = ['start','end','price'];
+const ids = ['start','end','price','fee'];
 const el = id => document.getElementById(id);
 const num = id => {
   const v = el(id).value.trim()
@@ -136,14 +137,14 @@ function clear(){
   el('note').textContent = '';
 }
 function calc(){
-  const s = num('start'), e = num('end'), p = num('price');
+  const s = num('start'), e = num('end'), p = num('price'), f = el('fee').value.trim() === '' ? 0 : num('fee');
   el('used').textContent = el('total').textContent = '–';
   el('note').textContent = '';
-  if ([s,e,p].some(x => !isFinite(x))) { el('note').textContent = 'Fill in all the numbers first.'; return; }
+  if ([s,e,p,f].some(x => !isFinite(x))) { el('note').textContent = 'Fill in all the numbers first.'; return; }
   if (e < s) { el('note').textContent = 'End number must be bigger than start number.'; return; }
   const used = e - s;
   el('used').textContent = +used.toFixed(2) + ' kWh';
-  el('total').textContent = '$' + (used * p).toFixed(2);
+  el('total').textContent = '$' + (used * p + f).toFixed(2);
 }
 ids.forEach(id => {
   try { const v = localStorage.getItem('counter_' + id); if (v !== null) el(id).value = v; } catch(e){}
@@ -209,7 +210,7 @@ el('save').addEventListener('click', () => {
   const key = el('month').value;
   if (months[key] && !confirm(label(key) + ' is already saved. Replace it?')) return;
   const used = +(num('end') - num('start')).toFixed(2);
-  months[key] = { used: used, paid: +(used * num('price')).toFixed(2) };
+  months[key] = { used: used, paid: +(used * num('price') + (el('fee').value.trim() === '' ? 0 : num('fee'))).toFixed(2) };
   if (!store()) el('note').textContent = 'This phone did not let me save.';
   year = key.slice(0,4);
   draw();
