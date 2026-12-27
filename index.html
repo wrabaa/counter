@@ -198,6 +198,7 @@ function place(){
 }
 place();
 window.addEventListener('orientationchange', () => setTimeout(place, 300));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
