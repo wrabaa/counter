@@ -27,6 +27,18 @@
   #reset{display:block;width:100%;margin:0 0 12px;padding:12px;border:1px solid #ffffff2e;border-radius:24px;background:linear-gradient(#1f2e2a,#121d1a);color:#b9cdc5;font:17px -apple-system,system-ui,sans-serif;-webkit-appearance:none}
   #reset:active{transform:translateY(2px)}
   #go,#reset{width:100%;height:46px;margin:0;padding:0;font-size:17px;border-radius:23px}
+  .box{padding:8px 14px}
+  .box b{font-size:23px;margin-top:2px}
+  #total{font-size:34px}
+  #month,#save{width:100%;height:46px;border:1px solid #ffffff2e;border-radius:23px;color:#e6f2ec;font:17px -apple-system,system-ui,sans-serif;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none}
+  #month{background:#07100e}
+  #save{background:linear-gradient(#3d5a52,#1b2b27)}
+  .year{margin-top:6px}
+  .line{display:flex;align-items:center;justify-content:space-between;padding:9px 6px;border-bottom:1px solid #ffffff14;font-size:16px}
+  .line span:first-child{flex:1}
+  .line em{font-style:normal;color:#8fa59d;font-size:13px;margin-right:12px}
+  .line button{background:none;border:0;color:#8fa59d;font-size:20px;padding:0 0 0 12px}
+  .sum{display:flex;justify-content:space-between;padding:12px 6px;font-size:19px;color:#a9e6cc}
 </style>
 </head>
 <body>
@@ -46,6 +58,11 @@
   <div class="box" style="margin-bottom:10px"><small>You used</small><b id="used">–</b></div>
   <div class="box"><small>Pay this month</small><b id="total">–</b></div>
   <p id="note"></p>
+  <div class="row" style="margin-top:6px">
+    <select id="month" aria-label="Month"></select>
+    <button id="save" type="button">Save month</button>
+  </div>
+  <div id="history"></div>
 </main>
 <script>
 const ids = ['start','end','price'];
@@ -80,6 +97,61 @@ ids.forEach(id => {
 });
 el('reset').addEventListener('click', () => { el('start').value = el('end').value = ''; clear(); });
 el('go').addEventListener('click', () => { document.activeElement.blur(); calc(); });
+
+const NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const label = key => NAMES[+key.slice(5) - 1] + ' ' + key.slice(0,4);
+const now = new Date();
+for (let i = 0; i < 13; i++) {
+  const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0');
+  el('month').add(new Option(label(key), key));
+}
+let months = {};
+try { months = JSON.parse(localStorage.getItem('counter_months')) || {}; } catch(e){}
+function store(){
+  try { localStorage.setItem('counter_months', JSON.stringify(months)); return true; } catch(e){ return false; }
+}
+function add(parent, tag, text, cls){
+  const n = document.createElement(tag);
+  n.textContent = text; if (cls) n.className = cls;
+  parent.appendChild(n); return n;
+}
+function draw(){
+  const box = el('history');
+  box.textContent = '';
+  const keys = Object.keys(months).sort();
+  Array.from(new Set(keys.map(k => k.slice(0,4)))).reverse().forEach(year => {
+    const group = add(box, 'div', '', 'year');
+    let sum = 0, kwh = 0;
+    keys.filter(k => k.startsWith(year)).forEach(k => {
+      const m = months[k];
+      sum += m.paid; kwh += m.used;
+      const line = add(group, 'div', '', 'line');
+      add(line, 'span', label(k).split(' ')[0]);
+      add(line, 'em', m.used + ' kWh');
+      add(line, 'span', '$' + m.paid.toFixed(2));
+      const x = add(line, 'button', '×');
+      x.setAttribute('aria-label', 'Delete ' + label(k));
+      x.addEventListener('click', () => {
+        if (confirm('Delete ' + label(k) + '?')) { delete months[k]; store(); draw(); }
+      });
+    });
+    const total = add(group, 'div', '', 'sum');
+    add(total, 'span', 'Total ' + year);
+    add(total, 'span', '$' + sum.toFixed(2));
+  });
+}
+el('save').addEventListener('click', () => {
+  calc();
+  if (el('total').textContent === '–') return;
+  const key = el('month').value;
+  if (months[key] && !confirm(label(key) + ' is already saved. Replace it?')) return;
+  const used = +(num('end') - num('start')).toFixed(2);
+  months[key] = { used: used, paid: +(used * num('price')).toFixed(2) };
+  if (!store()) el('note').textContent = 'This phone did not let me save.';
+  draw();
+});
+draw();
 </script>
 </body>
 </html>
