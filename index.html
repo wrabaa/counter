@@ -22,6 +22,8 @@
   #total{font-size:46px}
   #note{min-height:20px;text-align:center;color:#ffb4a0;font-size:14px;margin:10px 0 0}
   #start,#end{font-size:19px;padding-left:2px;padding-right:2px;height:53px}
+  #go{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:28px;background:linear-gradient(#3d5a52,#1b2b27);color:#e6f2ec;font:20px -apple-system,system-ui,sans-serif;box-shadow:inset 0 1px 1px #ffffff77,0 4px 8px #0008;-webkit-appearance:none}
+  #go:active{transform:translateY(2px)}
 </style>
 </head>
 <body>
@@ -31,16 +33,16 @@
     <label>Start number<input id="start" inputmode="decimal" placeholder="0"></label>
     <label>End number<input id="end" inputmode="decimal" placeholder="0"></label>
   </div>
-  <div class="row">
+  <div class="row" style="grid-template-columns:1fr">
     <label>Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
-    <label>Fixed fee, $<input id="fee" inputmode="decimal" value="0"></label>
   </div>
+  <button id="go" type="button">Calculate</button>
   <div class="box" style="margin-bottom:10px"><small>You used</small><b id="used">–</b></div>
   <div class="box"><small>Pay this month</small><b id="total">–</b></div>
   <p id="note"></p>
 </main>
 <script>
-const ids = ['start','end','price','fee'];
+const ids = ['start','end','price'];
 const el = id => document.getElementById(id);
 const num = id => {
   const v = el(id).value.trim()
@@ -48,22 +50,29 @@ const num = id => {
     .replace(/[,٫]/g, '.');
   return v === '' ? NaN : Number(v);
 };
-function calc(){
+function save(){
   ids.forEach(id => { try { localStorage.setItem('counter_' + id, el(id).value); } catch(e){} });
-  const s = num('start'), e = num('end'), p = num('price'), f = el('fee').value.trim() === '' ? 0 : num('fee');
+}
+function clear(){
+  save();
   el('used').textContent = el('total').textContent = '–';
   el('note').textContent = '';
-  if ([s,e,p,f].some(x => !isFinite(x))) return;
+}
+function calc(){
+  const s = num('start'), e = num('end'), p = num('price');
+  el('used').textContent = el('total').textContent = '–';
+  el('note').textContent = '';
+  if ([s,e,p].some(x => !isFinite(x))) { el('note').textContent = 'Fill in all the numbers first.'; return; }
   if (e < s) { el('note').textContent = 'End number must be bigger than start number.'; return; }
   const used = e - s;
   el('used').textContent = +used.toFixed(2) + ' kWh';
-  el('total').textContent = '$' + (used * p + f).toFixed(2);
+  el('total').textContent = '$' + (used * p).toFixed(2);
 }
 ids.forEach(id => {
   try { const v = localStorage.getItem('counter_' + id); if (v !== null) el(id).value = v; } catch(e){}
-  el(id).addEventListener('input', calc);
+  el(id).addEventListener('input', clear);
 });
-calc();
+el('go').addEventListener('click', () => { document.activeElement.blur(); calc(); });
 </script>
 </body>
 </html>
