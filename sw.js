@@ -1,4 +1,4 @@
-const CACHE = 'counter-v4';
+const CACHE = 'counter-v5';
 const FILES = ['./', 'icon.png', 'bg.jpg', 'manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -79,17 +79,18 @@
   body{background:transparent}
   #bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none}
   /* picture lifted so the sign and lamp stay above the card */
-  #bg img,#bg video{position:absolute;top:-9%;left:0;width:100%;height:100%;object-fit:cover}
+  #bg img,#bg video{position:absolute;top:-9%;left:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+  #bg{background:url(bg.jpg) center bottom/cover}   /* the street fills the space left under the lifted picture */
   #bg video{opacity:0;transition:opacity .6s}
   #bg video.on{opacity:1}
   #calc{background:rgba(14,26,23,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .box{background:rgba(42,59,55,.45)}
   #bg{height:100%;height:100vh}
   /* drop the card to the bottom edge; installed app uses the whole screen height */
-  body{padding-bottom:10px}
+  body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   @media (display-mode: standalone){ body{bottom:auto;height:100vh} }
   /* fade the picture from the bottom up */
-  #bg::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(to top,#050b0a 0%,#050b0a 14%,rgba(5,11,10,.75) 36%,rgba(5,11,10,0) 62%)}
+  #bg::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(to top,rgba(5,11,10,.7) 0%,rgba(5,11,10,.3) 22%,rgba(5,11,10,0) 55%)}
 </style>
 </head>
 <body>
