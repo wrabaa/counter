@@ -64,6 +64,7 @@
   #yearbar button:disabled{opacity:.2}
   #history{height:100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .line{padding:6px;font-size:15px}
+  .line small{display:block;color:#8fa59d;font-size:11px}
   .sum{padding:7px 6px 0;font-size:17px;border-top:1px solid #ffffff2e}
   body{padding-left:24px;padding-right:24px}
   main{padding-left:14px;padding-right:14px}
@@ -73,7 +74,7 @@
   #stage{flex:0 1 22%;height:auto;min-height:0}
   main{flex:0 0 auto;width:100%;margin-top:auto}
   #history{height:auto;max-height:128px;min-height:32px}
-  @media (max-height:700px){ #history{max-height:66px} }
+  @media (max-height:700px){ #history{max-height:88px} }
   html{background:#050b0a}
   body{background:transparent}
   #bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;pointer-events:none}
@@ -123,9 +124,12 @@
 const ids = ['start','end','price','fee'];
 const el = id => document.getElementById(id);
 const num = id => {
-  const v = el(id).value.trim()
+  let v = el(id).value.trim()
     .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-    .replace(/[,٫]/g, '.');
+    .replace(/٬/g, '');
+  // "1,250" is one thousand two hundred fifty (not for the price, where the comma is the decimal point)
+  if (id !== 'price' && /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(v)) v = v.replace(/,/g, '');
+  v = v.replace(/[,٫]/g, '.');
   return v === '' ? NaN : Number(v);
 };
 function save(){
@@ -141,6 +145,7 @@ function calc(){
   el('used').textContent = el('total').textContent = '–';
   el('note').textContent = '';
   if ([s,e,p,f].some(x => !isFinite(x))) { el('note').textContent = 'Fill in all the numbers first.'; return; }
+  if ([s,e,p,f].some(x => x < 0)) { el('note').textContent = 'Numbers cannot be below zero.'; return; }
   if (e < s) { el('note').textContent = 'End number must be bigger than start number.'; return; }
   const used = e - s;
   el('used').textContent = +used.toFixed(2) + ' kWh';
@@ -150,7 +155,7 @@ ids.forEach(id => {
   try { const v = localStorage.getItem('counter_' + id); if (v !== null) el(id).value = v; } catch(e){}
   el(id).addEventListener('input', clear);
 });
-el('reset').addEventListener('click', () => { el('start').value = el('end').value = ''; clear(); });
+el('reset').addEventListener('click', () => { el('start').value = lastEnd(); el('end').value = ''; clear(); });
 el('go').addEventListener('click', () => { document.activeElement.blur(); calc(); });
 
 const NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -171,6 +176,17 @@ function add(parent, tag, text, cls){
   n.textContent = text; if (cls) n.className = cls;
   parent.appendChild(n); return n;
 }
+// the newest saved month that has readings
+const lastKey = () => Object.keys(months).filter(k => months[k].end !== undefined).sort().pop();
+function lastEnd(){ const k = lastKey(); return k ? String(months[k].end) : ''; }
+// a new calendar month (or an empty box): start from where the last saved month ended
+(() => {
+  const k = lastKey();
+  if (!k) return;
+  const older = k < el('month').options[0].value;
+  const untouched = num('start') === months[k].start && num('end') === months[k].end;
+  if (el('start').value === '' || (older && untouched)) { el('start').value = lastEnd(); el('end').value = ''; save(); }
+})();
 let year = String(now.getFullYear());
 const years = () => Array.from(new Set(Object.keys(months).map(k => k.slice(0,4)).concat(String(now.getFullYear()), year))).sort();
 function draw(){
@@ -181,7 +197,8 @@ function draw(){
     const m = months[k];
     sum += m.paid;
     const line = add(box, 'div', '', 'line');
-    add(line, 'span', label(k).split(' ')[0]);
+    const name = add(line, 'span', label(k).split(' ')[0]);
+    if (m.end !== undefined) add(name, 'small', m.start + ' → ' + m.end);
     add(line, 'em', m.used + ' kWh');
     add(line, 'span', '$' + m.paid.toFixed(2));
     const x = add(line, 'button', '×');
@@ -210,7 +227,7 @@ el('save').addEventListener('click', () => {
   const key = el('month').value;
   if (months[key] && !confirm(label(key) + ' is already saved. Replace it?')) return;
   const used = +(num('end') - num('start')).toFixed(2);
-  months[key] = { used: used, paid: +(used * num('price') + (el('fee').value.trim() === '' ? 0 : num('fee'))).toFixed(2) };
+  months[key] = { start: num('start'), end: num('end'), used: used, paid: +(used * num('price') + (el('fee').value.trim() === '' ? 0 : num('fee'))).toFixed(2) };
   if (!store()) el('note').textContent = 'This phone did not let me save.';
   year = key.slice(0,4);
   draw();
