@@ -39,26 +39,45 @@
   .line em{font-style:normal;color:#8fa59d;font-size:13px;margin-right:12px}
   .line button{background:none;border:0;color:#8fa59d;font-size:20px;padding:0 0 0 12px}
   .sum{display:flex;justify-content:space-between;padding:12px 6px;font-size:19px;color:#a9e6cc}
+  body{flex-direction:column;justify-content:flex-start;align-items:center;padding:env(safe-area-inset-top) 10px calc(14px + env(safe-area-inset-bottom))}
+  #stage{width:100%;max-width:375px;flex:none;height:180px}
+  main{flex:none;padding:10px 12px;border-radius:22px}
+  h1{font-size:15px;margin:0 0 7px}
+  .row{gap:8px;margin-bottom:7px}
+  label{font-size:12px}
+  input,#start,#end{height:38px;margin-top:3px;padding-top:0;padding-bottom:0;font-size:17px;border-radius:19px}
+  label.inline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  label.inline input{width:50%;margin:0}
+  #go,#reset,#month,#save{height:36px;font-size:15px;border-radius:18px}
+  .box{padding:5px 8px;border-radius:16px}
+  .box small{font-size:11px}
+  .box b,#total{font-size:21px;margin-top:0}
+  #note{margin:0;min-height:0;font-size:12px}
+  #note:not(:empty){margin-bottom:6px}
+  .row:last-of-type{margin-bottom:0}
 </style>
 </head>
 <body>
-<main>
+<div id="stage"></div>
+<main id="calc">
   <h1>Electricity Counter Itani</h1>
   <div class="row">
     <label>Start number<input id="start" inputmode="decimal" placeholder="0"></label>
     <label>End number<input id="end" inputmode="decimal" placeholder="0"></label>
   </div>
   <div class="row" style="grid-template-columns:1fr">
-    <label>Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
+    <label class="inline">Price of 1 kWh, $<input id="price" inputmode="decimal" value="0.55"></label>
   </div>
   <div class="row">
     <button id="go" type="button">Calculate</button>
     <button id="reset" type="button">Reset</button>
   </div>
-  <div class="box" style="margin-bottom:10px"><small>You used</small><b id="used">–</b></div>
-  <div class="box"><small>Pay this month</small><b id="total">–</b></div>
+  <div class="row">
+    <div class="box"><small>You used</small><b id="used">–</b></div>
+    <div class="box"><small>Pay this month</small><b id="total">–</b></div>
+  </div>
   <p id="note"></p>
-  <div class="row" style="margin-top:6px">
+  <div class="row" id="saverow">
     <select id="month" aria-label="Month"></select>
     <button id="save" type="button">Save month</button>
   </div>
@@ -152,6 +171,13 @@ el('save').addEventListener('click', () => {
   draw();
 });
 draw();
+function place(){
+  const used = el('saverow').getBoundingClientRect().bottom - el('calc').getBoundingClientRect().top;
+  const space = window.innerHeight - used - 30 - parseFloat(getComputedStyle(document.body).paddingTop);
+  el('stage').style.height = Math.max(150, space) + 'px';
+}
+place();
+window.addEventListener('orientationchange', () => setTimeout(place, 300));
 </script>
 </body>
 </html>
