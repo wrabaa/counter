@@ -1,5 +1,5 @@
-const CACHE = 'counter-v2';
-const FILES = ['./', 'icon.png', 'bg.jpg'];
+const CACHE = 'counter-v3';
+const FILES = ['./', 'icon.png', 'bg.jpg', 'manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
