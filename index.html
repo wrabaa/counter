@@ -55,6 +55,12 @@
   #note{margin:0;min-height:0;font-size:12px}
   #note:not(:empty){margin-bottom:6px}
   .row:last-of-type{margin-bottom:0}
+  #yearbar{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px;font-size:15px}
+  #yearbar button{background:none;border:0;color:#a9e6cc;font-size:24px;padding:0 14px}
+  #yearbar button:disabled{opacity:.2}
+  #history{height:100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .line{padding:6px;font-size:15px}
+  .sum{padding:7px 6px 0;font-size:17px;border-top:1px solid #ffffff2e}
 </style>
 </head>
 <body>
@@ -81,7 +87,9 @@
     <select id="month" aria-label="Month"></select>
     <button id="save" type="button">Save month</button>
   </div>
+  <div id="yearbar"><button id="prev" type="button" aria-label="Year before">‹</button><b id="year"></b><button id="next" type="button" aria-label="Next year">›</button></div>
   <div id="history"></div>
+  <div class="sum"><span id="sumlabel"></span><span id="sum"></span></div>
 </main>
 <script>
 const ids = ['start','end','price'];
@@ -135,31 +143,39 @@ function add(parent, tag, text, cls){
   n.textContent = text; if (cls) n.className = cls;
   parent.appendChild(n); return n;
 }
+let year = String(now.getFullYear());
+const years = () => Array.from(new Set(Object.keys(months).map(k => k.slice(0,4)).concat(String(now.getFullYear()), year))).sort();
 function draw(){
   const box = el('history');
   box.textContent = '';
-  const keys = Object.keys(months).sort();
-  Array.from(new Set(keys.map(k => k.slice(0,4)))).reverse().forEach(year => {
-    const group = add(box, 'div', '', 'year');
-    let sum = 0, kwh = 0;
-    keys.filter(k => k.startsWith(year)).forEach(k => {
-      const m = months[k];
-      sum += m.paid; kwh += m.used;
-      const line = add(group, 'div', '', 'line');
-      add(line, 'span', label(k).split(' ')[0]);
-      add(line, 'em', m.used + ' kWh');
-      add(line, 'span', '$' + m.paid.toFixed(2));
-      const x = add(line, 'button', '×');
-      x.setAttribute('aria-label', 'Delete ' + label(k));
-      x.addEventListener('click', () => {
-        if (confirm('Delete ' + label(k) + '?')) { delete months[k]; store(); draw(); }
-      });
+  let sum = 0;
+  Object.keys(months).sort().reverse().filter(k => k.startsWith(year)).forEach(k => {
+    const m = months[k];
+    sum += m.paid;
+    const line = add(box, 'div', '', 'line');
+    add(line, 'span', label(k).split(' ')[0]);
+    add(line, 'em', m.used + ' kWh');
+    add(line, 'span', '$' + m.paid.toFixed(2));
+    const x = add(line, 'button', '×');
+    x.setAttribute('aria-label', 'Delete ' + label(k));
+    x.addEventListener('click', () => {
+      if (confirm('Delete ' + label(k) + '?')) { delete months[k]; store(); draw(); }
     });
-    const total = add(group, 'div', '', 'sum');
-    add(total, 'span', 'Total ' + year);
-    add(total, 'span', '$' + sum.toFixed(2));
   });
+  el('year').textContent = year;
+  el('sumlabel').textContent = 'Total ' + year;
+  el('sum').textContent = '$' + sum.toFixed(2);
+  const all = years(), i = all.indexOf(year);
+  el('prev').disabled = i <= 0;
+  el('next').disabled = i >= all.length - 1;
 }
+function turn(step){
+  const all = years();
+  year = all[all.indexOf(year) + step] || year;
+  draw();
+}
+el('prev').addEventListener('click', () => turn(-1));
+el('next').addEventListener('click', () => turn(1));
 el('save').addEventListener('click', () => {
   calc();
   if (el('total').textContent === '–') return;
@@ -168,13 +184,17 @@ el('save').addEventListener('click', () => {
   const used = +(num('end') - num('start')).toFixed(2);
   months[key] = { used: used, paid: +(used * num('price')).toFixed(2) };
   if (!store()) el('note').textContent = 'This phone did not let me save.';
+  year = key.slice(0,4);
   draw();
 });
 draw();
 function place(){
-  const used = el('saverow').getBoundingClientRect().bottom - el('calc').getBoundingClientRect().top;
-  const space = window.innerHeight - used - 30 - parseFloat(getComputedStyle(document.body).paddingTop);
-  el('stage').style.height = Math.max(150, space) + 'px';
+  const stage = Math.round(Math.max(110, window.innerHeight * 0.2));
+  el('stage').style.height = stage + 'px';
+  el('history').style.height = '0px';
+  const rest = el('calc').offsetHeight;
+  const top = parseFloat(getComputedStyle(document.body).paddingTop) + parseFloat(getComputedStyle(document.body).paddingBottom);
+  el('history').style.height = Math.max(66, window.innerHeight - stage - rest - top) + 'px';
 }
 place();
 window.addEventListener('orientationchange', () => setTimeout(place, 300));
